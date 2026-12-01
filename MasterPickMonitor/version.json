@@ -1,6 +1,0 @@
-{
-  "version": "1.0.0",
-  "download_url": "https://github.com/tinhdo-maker/Outbound-Master-Picking/releases/download/v1.0.0/MasterPickMonitor.exe",
-  "changelog": "Bản đầu tiên: Picker Manager (zone, COT, risk), Setting theo nhóm/kho, panel Assign.",
-  "sha256": ""
-}
