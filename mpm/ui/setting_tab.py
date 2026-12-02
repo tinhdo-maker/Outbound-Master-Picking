@@ -86,6 +86,7 @@ class SettingTab(QWidget):
         # ---- chung ----
         gb = QGroupBox("Chung")
         f = QFormLayout(gb)
+        f.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
         self.theme = QComboBox()
         for label, _ in THEMES:
             self.theme.addItem(label)
@@ -99,6 +100,8 @@ class SettingTab(QWidget):
         self.email = QLineEdit()
         self.email.setPlaceholderText("email đăng nhập WMS — cần cho dữ liệu Picker")
         self.csrf = QLineEdit()
+        self.browser = QLineEdit()
+        self.browser.setPlaceholderText(r"tuỳ chọn, ví dụ C:\Program Files\Google\Chrome\Application\chrome.exe")
         self.gap = self._spin(100, 5000)
         f.addRow("Giao diện", self.theme)
         f.addRow("Tự làm mới (giây)", self.refresh)
@@ -108,6 +111,7 @@ class SettingTab(QWidget):
         f.addRow("Gộp cả giờ trước khi giờ hiện tại < X phút (0 = tắt)", self.merge)
         f.addRow("Email đăng nhập WMS", self.email)
         f.addRow("Tên cookie CSRF", self.csrf)
+        f.addRow("Đường dẫn Chrome/Edge (để trống = tự tìm)", self.browser)
         f.addRow("Giãn cách tối thiểu giữa 2 request (ms)", self.gap)
         lay.addWidget(gb)
 
@@ -116,7 +120,7 @@ class SettingTab(QWidget):
         row = QHBoxLayout(gg)
         left = QVBoxLayout()
         self.glist = QListWidget()
-        self.glist.setFixedWidth(160)
+        self.glist.setFixedWidth(130)
         self.glist.currentRowChanged.connect(self._on_select)
         add, rm = QPushButton("Thêm nhóm"), QPushButton("Xoá nhóm")
         add.clicked.connect(self._add_group)
@@ -126,6 +130,7 @@ class SettingTab(QWidget):
         left.addWidget(rm)
         row.addLayout(left)
         form = QFormLayout()
+        form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
         self.g_name = QLineEdit()
         self.g_color = QPushButton("Màu")
         self.g_color.clicked.connect(self._pick_color)
@@ -150,7 +155,7 @@ class SettingTab(QWidget):
         self.cots = QTableWidget(0, 2)
         self.cots.setHorizontalHeaderLabels(["Mốc COT (HH:MM hoặc HH:MM:SS)", "Ngừng báo lúc (HH:MM)"])
         self.cots.horizontalHeader().setStretchLastSection(True)
-        self.cots.setMinimumHeight(150)
+        self.cots.setMinimumHeight(110)
         cb = QHBoxLayout()
         ca, cr = QPushButton("+ COT"), QPushButton("− COT")
         ca.clicked.connect(lambda: self._add_cot_row("", ""))
@@ -203,6 +208,7 @@ class SettingTab(QWidget):
         self.merge.setValue(g.merge_prev_hour_minutes)
         self.email.setText(g.user_email)
         self.csrf.setText(g.csrf_cookie)
+        self.browser.setText(g.browser_path)
         self.gap.setValue(g.min_gap_ms)
         self._cur = -1
         self.glist.clear()
@@ -278,6 +284,7 @@ class SettingTab(QWidget):
         g.flow_weight, g.picker_cache_minutes = self.weight.value(), self.cache.value()
         g.merge_prev_hour_minutes, g.user_email = self.merge.value(), self.email.text().strip()
         g.csrf_cookie, g.min_gap_ms = self.csrf.text().strip() or "csrftoken", self.gap.value()
+        g.browser_path = self.browser.text().strip().strip('"')
         self.changed.emit(copy.deepcopy(self.s))
 
     # ---- thao tác nhóm ----

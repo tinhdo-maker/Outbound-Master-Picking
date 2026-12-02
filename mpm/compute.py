@@ -52,6 +52,16 @@ def ids_for(settings: Settings, g: Group) -> tuple[list, list]:
     return [str(i) for i in g.flow_ids], [str(i) for i in g.dyn_ids]
 
 
+def group_diag(settings: Settings, g: Group, snap) -> list:
+    """Mỗi rule của nhóm trả về bao nhiêu (để biết ID group trong Setting có đúng/còn dữ liệu không)."""
+    flow_ids, dyn_ids = ids_for(settings, g)
+    cnt = defaultdict(int)
+    for t in snap.dyn:
+        cnt[t["gid"]] += 1
+    return [f"Flow {i}: {sum(snap.flow.get(i, {}).values())} đơn" for i in flow_ids] + \
+           [f"Dynamics {i}: {cnt.get(i, 0)} task" for i in dyn_ids]
+
+
 def zone_rows(settings: Settings, g: Group, snap) -> list:
     W = settings.general.flow_weight or 20.0
     flow_ids, dyn_ids = ids_for(settings, g)

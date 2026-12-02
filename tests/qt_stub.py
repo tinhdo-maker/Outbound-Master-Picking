@@ -140,5 +140,6 @@ def install():
                                                  "question": staticmethod(lambda *a: 1), "warning": staticmethod(lambda *a: 0),
                                                  "information": staticmethod(lambda *a: 0)})
     W.QTableWidget = type("QTableWidget", (Any,), {"EditTrigger": types.SimpleNamespace(NoEditTriggers=0)})
-    W.QApplication = type("QApplication", (Any,), {"instance": staticmethod(lambda: Any()), "quit": staticmethod(lambda: None)})
+    W.QApplication = type("QApplication", (Any,), {"instance": staticmethod(lambda: Any()), "quit": staticmethod(lambda: None), "primaryScreen": staticmethod(lambda: None)})
+    W.QFormLayout = type("QFormLayout", (Any,), {"RowWrapPolicy": types.SimpleNamespace(WrapLongRows=0)})
     W.QDialog.exec = lambda self: 1

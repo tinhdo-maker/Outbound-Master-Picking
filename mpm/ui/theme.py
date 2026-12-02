@@ -34,13 +34,13 @@ QWidget {{ background: {c['bg']}; color: {c['text']}; }}
 QLabel {{ background: transparent; }}
 QFrame#TopBar {{ background: {c['top']}; border-bottom: 2px solid {SKY}; }}
 QFrame#TopBar QLabel {{ color: {c['top_text']}; background: transparent; }}
-QPushButton {{ background: {c['surface']}; border: 1px solid {c['border']}; border-radius: 6px; padding: 6px 12px; }}
+QPushButton {{ background: {c['surface']}; border: 1px solid {c['border']}; border-radius: 6px; padding: 5px 10px; }}
 QPushButton:hover {{ border-color: {SKY}; }}
 QPushButton:disabled {{ color: {c['muted']}; }}
 QPushButton[primary="true"] {{ background: {c['primary']}; color: {c['primary_text']}; border: none; font-weight: 600; }}
 QPushButton[link="true"] {{ border: none; background: transparent; color: {c['primary']}; text-decoration: underline; padding: 0; }}
 QTabWidget::pane {{ border: 1px solid {c['border']}; top: -1px; }}
-QTabBar::tab {{ background: {c['surface']}; padding: 8px 18px; border: 1px solid {c['border']}; border-bottom: none;
+QTabBar::tab {{ background: {c['surface']}; padding: 6px 14px; border: 1px solid {c['border']}; border-bottom: none;
                border-top-left-radius: 6px; border-top-right-radius: 6px; margin-right: 2px; }}
 QTabBar::tab:selected {{ background: {c['bg']}; border-top: 3px solid {SKY}; font-weight: 600; }}
 QLineEdit, QPlainTextEdit, QTextEdit, QSpinBox, QDoubleSpinBox, QComboBox, QListWidget, QTableWidget {{

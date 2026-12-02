@@ -181,5 +181,5 @@ def fetch_snapshot(tr, settings: Settings, now, picker_cache: dict, progress=lam
         if unknown:
             snap.warnings.append(f"{unknown} picker không tra được zone gán")
     else:
-        snap.warnings.append("Chưa nhập Email đăng nhập WMS trong Setting nên chưa có dữ liệu Picker")
+        snap.warnings.append("Chưa có dữ liệu Picker: vào Setting → Chung, nhập Email đăng nhập WMS rồi bấm Lưu và áp dụng")
     return snap

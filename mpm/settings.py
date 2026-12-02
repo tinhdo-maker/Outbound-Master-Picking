@@ -57,6 +57,7 @@ class General:
     merge_prev_hour_minutes: int = 0  # >0: nếu giờ hiện tại < X phút thì gộp cả giờ trước
     user_email: str = ""             # email đăng nhập WMS (API productivity cần)
     csrf_cookie: str = "csrftoken"
+    browser_path: str = ""           # đường dẫn chrome.exe/msedge.exe (tuỳ chọn, để trống = tự tìm)
     min_gap_ms: int = 350
     jitter_ms: int = 250
     dyn_page_size: int = 20

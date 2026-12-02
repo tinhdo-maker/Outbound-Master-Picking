@@ -20,7 +20,7 @@ class AssignPanel(QWidget):
     def __init__(self, get_transport):
         super().__init__()
         self.get_transport, self.settings, self._busy = get_transport, None, False
-        self.setMinimumWidth(320)
+        self.setMinimumWidth(290)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(10, 10, 10, 10)
         title = QLabel("Assign Picker")

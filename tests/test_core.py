@@ -141,6 +141,16 @@ class ComputeTests(unittest.TestCase):
         self.assertEqual(ci.flow_total, 100)
 
 
+class DiagTests(unittest.TestCase):
+    def test_group_diag_counts_per_rule(self):
+        st = settings.Settings(groups=[make_group(flow_ids=["F1", "F9"], dyn_ids=["1", "2"])])
+        snap = Snapshot()
+        snap.flow = {"F1": {"A1": 5, "A2": 7}, "F9": {}}
+        snap.dyn = [{"gid": "1", "zone": "A1", "cut_off": 0, "orders": 1, "status": 0}] * 3
+        d = compute.group_diag(st, st.groups[0], snap)
+        self.assertEqual(d, ["Flow F1: 12 đơn", "Flow F9: 0 đơn", "Dynamics 1: 3 task", "Dynamics 2: 0 task"])
+
+
 class AssignTests(unittest.TestCase):
     def test_bits(self):
         self.assertEqual((assign.compute_bits("both"), assign.compute_bits("dynamic"), assign.compute_bits("flow")), (61, 37, 28))

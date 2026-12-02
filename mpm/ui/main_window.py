@@ -47,7 +47,7 @@ class MainWindow(QMainWindow):
             self.session = MockSession(self.settings)
             self.transport = self.session.transport
         else:
-            self.session = WmsSession(paths.profile_dir(), g.csrf_cookie, g.min_gap_ms, g.jitter_ms)
+            self.session = WmsSession(paths.profile_dir(), g.csrf_cookie, g.min_gap_ms, g.jitter_ms, g.browser_path)
             self.transport = PageTransport(self.session)
         self.snapshot, self.picker_cache = None, {}
         self.logged_in, self.busy, self._status_inflight = False, False, False
@@ -56,7 +56,13 @@ class MainWindow(QMainWindow):
 
         self.setWindowTitle(f"{APP_NAME} v{VERSION}" + (" [DỮ LIỆU GIẢ]" if mock else ""))
         self.setWindowIcon(QIcon(paths.resource_path("assets/icon.png")))
-        self.resize(1360, 820)
+        scr = QApplication.primaryScreen()
+        if scr:
+            geo = scr.availableGeometry()
+            self.resize(int(geo.width() * 0.94), int(geo.height() * 0.92))
+        else:
+            self.resize(1180, 700)
+        self.setMinimumSize(820, 480)
         self._build_ui()
         self._wire()
         self._apply_settings_to_ui()
@@ -90,7 +96,8 @@ class MainWindow(QMainWindow):
         self.status_lbl = QLabel("Chưa kết nối Chrome WMS")
         self.update_lbl = QLabel("")
         self.refresh_btn = QPushButton("Làm mới")
-        self.assign_btn = QPushButton("Panel Assign ▸")
+        self.refresh_btn.setToolTip("Force refresh dữ liệu từ WMS")
+        self.assign_btn = QPushButton("Assign ▸")
         for w in (self.login_btn, self.dot, self.status_lbl):
             h.addWidget(w)
         h.addStretch(1)
@@ -140,6 +147,7 @@ class MainWindow(QMainWindow):
         if not self.mock:
             g = self.settings.general
             self.session.csrf_cookie, self.session.min_gap, self.session.jitter = g.csrf_cookie, g.min_gap_ms / 1000, g.jitter_ms / 1000
+            self.session.browser_path = g.browser_path
 
     # Slot của tín hiệu phát từ thread nền phải là method của QObject (để Qt chuyển về thread giao diện)
     def _set_progress(self, m):
@@ -154,9 +162,9 @@ class MainWindow(QMainWindow):
     def _toggle_assign(self):
         show = not self.assign_panel.isVisible()
         self.assign_panel.setVisible(show)
-        self.assign_btn.setText("Panel Assign ◂" if show else "Panel Assign ▸")
+        self.assign_btn.setText("Assign ◂" if show else "Assign ▸")
         if show:
-            self.splitter.setSizes([self.width() - 380, 380])
+            self.splitter.setSizes([max(400, self.width() - 340), 340])
 
     # ---------- đăng nhập / trạng thái ----------
     def _login(self):
@@ -282,6 +290,12 @@ class MainWindow(QMainWindow):
         self.picker_tab.set_data(views, self.snapshot)
 
     def _show_banner(self, text: str, error: bool = True):
+        """Lỗi = đỏ; lưu ý (không ảnh hưởng chạy) = vàng."""
+        if error:
+            bg, fg, bd = ("#3A1719", "#F0605F", "#F0605F") if self.dark else ("#FDE8E8", "#C62828", "#C62828")
+        else:
+            bg, fg, bd = ("#3A2F10", "#E8C766", "#C9A227") if self.dark else ("#FFF4D6", "#7A5B00", "#C9A227")
+        self.banner.setStyleSheet(f"background: {bg}; color: {fg}; border: 1px solid {bd}; border-radius: 6px; padding: 5px 10px;")
         self.banner.setText(text)
         self.banner.show()
 
@@ -289,7 +303,8 @@ class MainWindow(QMainWindow):
         now = time.time()
         if self.snapshot:
             left = max(0, int(self.next_refresh - now))
-            self.update_lbl.setText(f"Cập nhật {time.strftime('%H:%M:%S', time.localtime(self.last_refresh))} · lần sau {left // 60:02d}:{left % 60:02d}")
+            self.update_lbl.setText(f"{time.strftime('%H:%M:%S', time.localtime(self.last_refresh))} · sau {left // 60:02d}:{left % 60:02d}")
+            self.update_lbl.setToolTip("Giờ lấy dữ liệu gần nhất · thời gian tới lần tự làm mới kế tiếp")
             if int(now) % 15 == 0:
                 views = compute.build_views(self.settings, self.snapshot, cotlib.now_vn())
                 self.picker_tab.update_badges(views)  # nhãn COT "còn x phút" chạy theo thời gian
@@ -311,6 +326,7 @@ class MainWindow(QMainWindow):
         g = new.general
         if not self.mock:
             self.session.csrf_cookie, self.session.min_gap, self.session.jitter = g.csrf_cookie, g.min_gap_ms / 1000, g.jitter_ms / 1000
+            self.session.browser_path = g.browser_path
         self._render()
         if need_fetch and self.logged_in:
             self.refresh(forced=False)

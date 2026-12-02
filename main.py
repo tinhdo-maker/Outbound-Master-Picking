@@ -19,7 +19,7 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     win = MainWindow(mock="--mock" in sys.argv)
-    win.show()
+    win.showMaximized()
     sys.exit(app.exec())
 
 

@@ -4,8 +4,10 @@ Mọi lệnh Playwright chạy trong 1 thread riêng (Playwright sync API không
 from __future__ import annotations
 
 import json
+import os
 import queue
 import random
+import sys
 import threading
 import time
 from concurrent.futures import Future
@@ -25,6 +27,33 @@ async ({url, method, body, csrf}) => {
 """
 
 
+def find_browsers() -> list:
+    """Tìm chrome.exe / msedge.exe đã cài trên Windows (thư mục chuẩn + registry App Paths)."""
+    out = []
+    for var in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"):
+        base = os.environ.get(var)
+        if not base:
+            continue
+        for rel in (r"Google\Chrome\Application\chrome.exe", r"Microsoft\Edge\Application\msedge.exe"):
+            p = os.path.join(base, rel)
+            if os.path.exists(p):
+                out.append(p)
+    try:
+        import winreg
+        for exe in ("chrome.exe", "msedge.exe"):
+            for hive in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
+                try:
+                    with winreg.OpenKey(hive, rf"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{exe}") as k:
+                        p = winreg.QueryValue(k, None)
+                        if p and os.path.exists(p):
+                            out.append(p)
+                except OSError:
+                    pass
+    except ImportError:
+        pass
+    return list(dict.fromkeys(out))
+
+
 class WmsError(Exception):
     pass
 
@@ -34,8 +63,9 @@ class RateLimited(WmsError):
 
 
 class WmsSession:
-    def __init__(self, profile_dir, csrf_cookie="csrftoken", min_gap_ms=350, jitter_ms=250):
+    def __init__(self, profile_dir, csrf_cookie="csrftoken", min_gap_ms=350, jitter_ms=250, browser_path=""):
         self.profile_dir = str(profile_dir)
+        self.browser_path = browser_path
         self.csrf_cookie = csrf_cookie
         self.min_gap = min_gap_ms / 1000
         self.jitter = jitter_ms / 1000
@@ -87,18 +117,29 @@ class WmsSession:
     def _do_connect(self):
         if self._ctx:
             return
-        last = None
-        for channel in ("chrome", "msedge", None):
+        attempts = []
+        if self.browser_path:
+            attempts.append(("path", self.browser_path))
+        attempts += [("path", p) for p in find_browsers()]
+        attempts += [("channel", "chrome"), ("channel", "msedge")]
+        if not getattr(sys, "frozen", False):  # chạy từ mã nguồn: cho phép Chromium của Playwright (playwright install chromium)
+            attempts.append(("bundled", ""))
+        errors = []
+        for kind, val in attempts:
             try:
                 kw = dict(user_data_dir=self.profile_dir, headless=False, no_viewport=True)
-                if channel:
-                    kw["channel"] = channel
+                if kind == "path":
+                    kw["executable_path"] = val
+                elif kind == "channel":
+                    kw["channel"] = val
                 self._ctx = self._pw.chromium.launch_persistent_context(**kw)
                 break
             except Exception as e:  # noqa: BLE001
-                last = e
+                first = (str(e).strip().splitlines() or [repr(e)])[0][:220]
+                errors.append(f"- {val or 'Chromium kèm Playwright'}: {first}")
         if not self._ctx:
-            raise WmsError(f"Không mở được Chrome/Edge: {last}")
+            raise WmsError("Không mở được Chrome/Edge. Đã thử:\n" + "\n".join(errors) +
+                           "\n\nHãy nhập đường dẫn chrome.exe hoặc msedge.exe trong Setting → Chung → Đường dẫn trình duyệt.")
         self._page = self._ctx.pages[0] if self._ctx.pages else self._ctx.new_page()
         self._page.goto(WMS_ORIGIN, wait_until="domcontentloaded", timeout=60000)
 
